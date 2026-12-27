@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en" data-view="after">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Port Union departures · Tribble UI</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3c;--muted:#526574;--bg:#fafbf9;--line:#d8e0e1;--tint:#e7f2ef;--main:#006854;--accent:#fcd557;--width:min(1190px,91vw)}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{border:0;background:transparent;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid #0064da;outline-offset:3px;position:relative;z-index:2}
+svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,summary{min-height:44px}
+p,h1,h2,h3,ol{margin:0;padding:0}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{width:var(--width);margin:auto}
+.row{display:flex;align-items:center;gap:12px}
+header .wrap{justify-content:space-between;min-height:76px}
+.brand{font-size:1.45rem;font-weight:800;letter-spacing:-.05em;gap:9px}
+.brand svg{height:28px;width:37px;fill:var(--main);stroke:none}
+.compare{font-size:.875rem;gap:16px}
+.compare>span{color:var(--muted)}
+.switch{gap:0;background:#e8edee;border-radius:8px;padding:3px}
+.switch button{padding:0 20px;font-weight:600;min-height:38px;border-radius:6px;color:#455868}
+.switch [aria-pressed=true]{color:white;background:var(--ink)}
+.switch button:focus-visible{outline-offset:0}
+.station{background:var(--ink);color:white;position:relative;overflow:hidden}
+.station .wrap{position:relative;isolation:isolate;display:flex;justify-content:space-between;align-items:center;gap:1em;padding:34px 0 32px}
+.station h1{font-size:clamp(2.6rem,4.7vw,4.3rem);line-height:1.04;letter-spacing:-.053em;padding-top:10px}
+.station .row{gap:9px;font-size:1rem;font-weight:600;color:var(--accent)}
+.station svg.train{width:22px;height:22px}
+.clock{text-align:right}
+.clock p{font-size:.92rem;color:#d4e4eb}
+.clock time{font-weight:550;font-size:clamp(2rem,3.8vw,3.4rem);line-height:1.28;letter-spacing:-.045em}
+.station .map{height:100%;width:48%;position:absolute;left:34%;top:0;z-index:-1;stroke-width:5;opacity:.95}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:27px;margin-bottom:21px}
+.filter{gap:24px}
+.filter button{font-weight:600;display:flex;align-items:center;gap:7px;position:relative;color:var(--muted);padding:0 2px}
+.filter button[aria-pressed=true]{color:var(--main);box-shadow:inset 0 -3px currentColor}
+.filter svg{width:17px}
+.find{position:relative;display:flex;align-items:center;width:min(340px,38vw)}
+.find svg{position:absolute;left:14px;pointer-events:none;color:var(--muted);z-index:3}
+.find input{width:100%;background:#fff;min-height:45px;padding:8px 14px 8px 43px;border:1px solid #788995;border-radius:7px}
+.find input::placeholder{color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(295px,1fr);gap:clamp(24px,3vw,48px);align-items:start}
+.board{min-width:0}
+#trains{list-style:none}
+.columns,.service{display:grid;grid-template-columns:16fr 46fr 23fr 12fr 3fr;gap:12px;align-items:center;padding:0 18px}
+.columns{font-size:.8rem;color:var(--muted);font-weight:550;padding-block:12px;border-bottom:1px solid #aebcc2}
+.platform{text-align:center}
+.service{width:100%;border-bottom:1px solid var(--line);min-height:82px;padding-block:13px;text-align:left;overflow-wrap:anywhere;letter-spacing:-.01em}
+.service .end{font-size:1.12rem;font-weight:650;line-height:1.25}
+.service .when{font-size:1.37rem;font-weight:650;letter-spacing:-.035em}
+.service .platform{font-size:1.25rem;font-weight:650}
+.service small{display:block;font-weight:400;font-size:.84rem;letter-spacing:0;color:var(--muted);margin-top:4px}
+.service .flag{display:inline;width:16px;height:16px;color:var(--main);fill:currentColor;vertical-align:-2px;margin-left:6px}
+.service .chevron{width:17px;height:17px;color:var(--muted);justify-self:end}
+.service:hover{background:#edf1f0}
+.service[data-active=true]{background:var(--tint);box-shadow:inset 4px 0 var(--main)}
+.service[data-active=true] .chevron{color:var(--main)}
+.state{display:flex;align-items:center;gap:8px;font-size:.92rem;line-height:1.35;color:var(--muted)}
+.state .dot{width:8px;height:8px;background:var(--main);border-radius:100%}
+.state svg{width:17px;height:17px;stroke-width:2}
+.boarding{font-weight:650;color:var(--main)}
+.late{color:#9e3a10;font-weight:600}
+.details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:23px 24px;min-width:0;overflow-wrap:anywhere}
+.idline{justify-content:space-between;color:var(--muted);font-size:.9rem}
+.idline .row{gap:7px}
+.details h2{font-size:1.73rem;letter-spacing:-.04em;line-height:1.15;margin:15px 0 7px}
+.meta{color:var(--muted);font-size:.92rem;line-height:1.6}
+.route{margin:22px 0 24px;list-style:none}
+.route li{position:relative;line-height:1.35;display:grid;grid-template-columns:1.1rem minmax(0,1fr) max-content;gap:10px;align-items:start;padding-bottom:22px;font-size:.96rem}
+.route li:last-child{padding-bottom:0}
+.route li:first-child,.route li:last-child{font-weight:650}
+.route li:not(:last-child)::before{content:"";position:absolute;width:3px;left:6.5px;top:11px;height:100%;background:var(--main)}
+.stop{width:12px;height:12px;display:block;margin:4px 0 0 2px;border-radius:50%;background:#fff;border:2px solid var(--main);z-index:1}
+.route li:first-child .stop,.route li:last-child .stop{width:16px;height:16px;margin:2px 0 0;border:4px solid var(--main)}
+.route li:first-child .stop{background:var(--accent)}
+.save{background:var(--main);color:white;width:100%;justify-content:center;min-height:47px;font-weight:600;border-radius:7px}
+.save[aria-pressed=true]{color:var(--main);background:var(--tint);box-shadow:inset 0 0 0 1px var(--main)}
+.save[aria-pressed=true] svg{fill:currentColor}
+.save:hover{filter:brightness(.93)}
+.none{text-align:center;padding:44px 12px;border-top:1px solid var(--line)}
+.none h2{font-size:1.3rem;letter-spacing:-.02em}
+.none p{max-width:42ch;margin:12px auto;color:var(--muted);overflow-wrap:anywhere}
+.none button,.close{font-weight:600;color:var(--main);text-decoration:underline;text-underline-offset:4px}
+.close{display:none}
+footer{padding:24px 0 30px;color:var(--muted);font-size:.85rem}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer a{color:inherit;text-underline-offset:3px}
+[data-view=before]{--ink:#2b2450;--muted:#605b74;--bg:#f4f3fc;--line:#ded9f3;--main:#6335bc;--tint:#efe8ff}
+[data-view=before] .station{background:linear-gradient(110deg,#3b208f,#8342b5)}
+[data-view=before] .station .map{display:none}
+[data-view=before] .station .row,[data-view=before] .clock p{color:white}
+[data-view=before] .columns{display:none}
+[data-view=before] #trains{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+[data-view=before] .service{display:flex;flex-direction:column;justify-content:center;height:100%;padding:20px 12px;gap:10px;background:white;border-radius:22px;text-align:center;border:1px solid var(--line);box-shadow:0 5px 16px #4732a012}
+[data-view=before] .service[data-active=true]{border-color:var(--main);background:var(--tint)}
+[data-view=before] .platform::before{content:"Platform ";font-size:.9rem}
+[data-view=before] .state{padding:5px 11px;background:var(--bg);border-radius:22px}
+[data-view=before] .chevron{display:none}
+[data-view=before] .details{border-radius:22px;box-shadow:0 5px 16px #4732a012}
+[data-view=before] .service:hover{border-color:var(--main)}
+@media(max-width:980px){
+  :root{--width:93vw}
+  .grid{grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);gap:20px}
+  .columns,.service{padding-inline:12px;gap:8px;grid-template-columns:17fr 39fr 23fr 15fr 4fr}
+  .details{padding:19px 15px}
+  .service .end{font-size:1.04rem}
+  .station .map{left:36%;width:44%}
+}
+@media(max-width:840px){
+  :root{--width:92vw}
+  .grid{display:block}
+  #selection:empty{display:none}
+  .details{margin:10px 0 18px;padding:18px 22px}
+  .close{display:block;margin:8px auto -7px}
+  [data-view=before] #trains{display:flex;flex-direction:column}
+  .compare>span{display:none}
+  .station .map{left:39%;width:38%}
+  .station .wrap{padding:26px 0}
+  .station h1{font-size:2.5rem}
+  .clock time{font-size:2.1rem}
+  .service[data-active=true] .chevron{transform:rotate(90deg)}
+  .tools{margin:20px 0 12px}
+  .columns,.service{grid-template-columns:16fr 43fr 23fr 14fr 4fr}
+}
+@media(max-width:640px){
+  header .wrap{min-height:64px}
+  .brand{font-size:1.18rem;gap:6px}
+  .brand svg{width:30px}
+  .switch button{min-height:38px;padding:0 13px;font-size:.84rem}
+  .station .map{display:none}
+  .station .row{font-size:.9rem}
+  .station .wrap{padding:20px 0;align-items:flex-end}
+  .station h1{font-size:clamp(1.7rem,8vw,2.4rem);padding-top:6px}
+  .clock time{font-size:1.68rem;line-height:1.1}
+  .clock p{font-size:.78rem;margin-bottom:6px}
+  .tools{flex-direction:column;align-items:stretch;gap:10px;margin:16px 0 0}
+  .find{width:100%;order:-1}
+  .filter{gap:18px}
+  .filter button{font-size:.94rem}
+  .columns,.service{grid-template-columns:3.3rem minmax(0,1fr) 3.25rem 1rem;gap:4px 10px;padding-inline:10px}
+  .columns{font-size:.75rem}
+  .columns .platform span{display:none}
+  .columns .statusHead{display:none}
+  .service .when{font-size:1.1rem;grid-row:1/3;align-self:start}
+  .service .end{font-size:1rem;grid-area:1/2}
+  .service small{font-size:.78rem;line-height:1.35}
+  .service .state{grid-area:2/2;font-size:.82rem;gap:6px}
+  .service .platform{grid-area:1/3/3/4;font-size:1.1rem}
+  .service .chevron{grid-area:1/4/3/5}
+  [data-view=before] .service .when{align-self:center}
+  .details h2{font-size:1.45rem}
+  .details{padding:17px 15px}
+}
+@media(max-width:365px){
+  .brand{font-size:1rem}
+  .switch button{padding:0 10px}
+  .station .wrap{gap:6px}
+  .clock time{font-size:1.44rem}
+  .clock p{font-size:.7rem}
+}
+@media(forced-colors:active){
+  .service[data-active=true],button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+  .service:focus-visible,button:focus-visible{outline:3px dashed CanvasText;outline-offset:1px}
+}
+
+/* Let the text size decide when the content needs more room. */
+header{container-type:inline-size}
+.station{container-type:inline-size}
+.station .map{mask-image:linear-gradient(to right,transparent 0,#000 13%,#000 85%,transparent 100%)}
+.board{container:board / inline-size}
+.details{container:journey / inline-size}
+.station h1,.station .row,.clock{overflow-wrap:anywhere}
+.clock time{white-space:nowrap}
+.station .wrap{flex-wrap:wrap}
+.service .when time{white-space:nowrap}
+.route .stop{flex:none}
+header .wrap,.tools,.filter,.idline{flex-wrap:wrap}
+.service{scroll-margin-block:7px}
+.find input{font-size:1rem}
+.filter button{font-size:1rem}
+@media(max-width:640px){.filter button{font-size:.93rem}}
+@container(max-width:35rem){
+  .station .map,.compare>span{display:none}
+}
+@container(max-width:17.65rem){
+  header .wrap{padding:10px 0;justify-content:center}
+  .station .wrap{align-items:flex-start;flex-direction:column;gap:14px}
+  .clock{display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:left}
+  .clock p{margin:0}
+  .station h1{font-size:1.55rem}
+  .station .row{font-size:.84rem}
+}
+@container board (max-width:29rem){
+  .columns,.service{grid-template-columns:3.25rem minmax(0,1fr) 2.45rem 1rem;gap:6px;padding-inline:8px}
+  .columns .platform span,.columns .statusHead{display:none}
+  .columns{font-size:.74rem}
+  .service .when{font-size:1.1rem;grid-area:1/1/3/2;align-self:start}
+  .service .end{font-size:1rem;grid-area:1/2}
+  .service .state{grid-area:2/2;font-size:.82rem;gap:6px}
+  .service .platform{grid-area:1/3/3/4;font-size:1.12rem}
+  .service .chevron{grid-area:1/4/3/5}
+}
+@container board (max-width:17.6rem){
+  .columns{display:none}
+  .service{grid-template-columns:1fr auto;grid-template-rows:auto auto auto;gap:6px 12px}
+  .service .when{grid-area:1/1}
+  .service .platform{grid-area:1/2;font-size:1rem}
+  .service .platform::before{content:"Plat ";font-weight:400;font-size:.8rem}
+  .service .end{grid-area:2/1/3/3}
+  .service .state{grid-area:3/1/4/3}
+  .service .chevron{grid-area:3/2}
+  .service small{font-size:.78rem}
+}
+@container journey (max-width:12rem){
+  .route li{grid-template-columns:16px minmax(0,1fr);row-gap:2px}
+  .route time{grid-column:2;font-weight:400;font-size:.9rem}
+}
+</style>
+<body>
+<header><div class="wrap row">
+  <div class="brand row">
+    <svg viewBox="0 0 36 28" aria-hidden="true"><path d="M0 25 12 3h7L7 25zm10 0L22 3h7L17 25zm10 0 9-16 4 7-5 9z"/></svg>Northline
+  </div>
+  <div class="compare row"><span>Design comparison</span><div class="switch row" role="group" aria-label="Design comparison">
+    <button id="before" aria-pressed="false">Before</button><button id="after" aria-pressed="true">After</button>
+  </div></div>
+</div></header>
+<main>
+  <div class="station"><div class="wrap">
+    <div><p class="row"><svg viewBox="0 0 24 24" class="train" aria-hidden="true"><rect x="4" y="2" width="16" height="17" rx="4"/><path d="M4 11h16M8 19l-3 3m11-3 3 3m-7-19v8M8 15h.3m7.4 0h.3"/></svg>Departures</p><h1>Port Union</h1></div>
+    <svg class="map" aria-hidden="true" viewBox="0 0 540 174" preserveAspectRatio="xMidYMid slice">
+      <path d="M6 203 161 48Q178 31 204 31H369Q389 31 413 7L446-26" stroke="#326278"/>
+      <path d="M55-30 137 52Q151 66 172 66H308Q328 66 347 85L497 235" stroke="#579b9b"/>
+      <path d="M122 201 212 111Q223 100 243 100H421Q439 100 463 76L568-29" stroke="#fbd25a"/>
+      <path d="M343-22 275 46Q254 67 254 81V204M380 204V145Q380 130 399 130H558" stroke="#38617a"/>
+      <g fill="#112b3c" stroke="#579b9b"><circle cx="181" cy="66" r="7"/><circle cx="348" cy="86" r="7"/><circle cx="410" cy="148" r="7"/></g>
+      <g fill="#112b3c" stroke="#fbd25a"><circle cx="186" cy="137" r="7"/><circle cx="421" cy="100" r="7"/><circle cx="484" cy="55" r="7"/></g>
+      <g stroke="#f6f7ed" fill="#112b3c"><rect x="245" y="57" width="18" height="52" rx="9"/><circle cx="362" cy="100" r="9"/></g>
+    </svg>
+    <div class="clock"><p>Station time</p><time datetime="10:42">10:42</time></div>
+  </div></div>
+  <div class="wrap">
+    <div class="tools">
+      <div class="filter row" role="group" aria-label="Filter trains">
+        <button id="all" aria-pressed="true">All trains</button>
+        <button id="saved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4h12v16l-6-4z"/></svg>Saved <span id="count"></span></button>
+      </div>
+      <label class="find"><span class="sr">Find a stop or destination</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="query" placeholder="Find a stop" autocomplete="off">
+      </label>
+    </div>
+    <div class="grid">
+      <section class="board" aria-label="Upcoming trains">
+        <div class="columns" id="headings" aria-hidden="true"><span>Departs</span><span>Destination</span><span class="statusHead">Status</span><span class="platform">Plat<span>form</span></span></div>
+        <ol id="trains"></ol>
+        <div id="empty" class="none" hidden><h2 id="empty-title"></h2><p id="empty-copy"></p><button id="reset"></button></div>
+      </section>
+      <div id="selection"></div>
+    </div>
+  </div>
+</main>
+<footer><div class="wrap"><span>Design demo · Fictional timetable and station time</span><span>Tribble UI</span></div></footer>
+<div class="sr" id="announcement" role="status"></div>
+<script>
+'use strict'
+// Static sample times in local minutes after midnight. No timetable API is involved.
+const trains = [
+  ['NL 206','Westhaven',648,0,'4',['Greenbank','Old Mill','Bellford','Oyster Bay'],[8,19,30,44,58]],
+  ['NL 118','Northfield',655,0,'9',['Town Hall','Oakridge','Northfield Park'],[12,24,36,49]],
+  ['NL 421','Kingsbridge',658,8,'2',['Riverside','Ashford'],[16,32,55]],
+  ['NL 302','Lakewood Central',672,0,'7',['Linden','North Junction','Redwood Gate'],[15,28,40,52]],
+  ['NL 084','Airport Terminal',680,0,'1',['Exhibition Centre'],[12,23]],
+  ['NL 251','Fairwater',692,0,'6',['Greenbank','Lighthouse Point','Glen End'],[8,25,40,61]],
+  ['NL 510','Eastport',700,0,'5',['Castle Street','The Docks'],[17,24,35]],
+  ['NL 209','Westhaven',708,0,'4',['Greenbank','Old Mill','Bellford','Oyster Bay'],[8,19,30,44,58]]
+].map(([id,to,start,delay,platform,via,minutes],index)=>({id,to,start,delay,platform,via,minutes,index}))
+const $=id=>document.getElementById(id)
+const compact=matchMedia('(max-width:840px)')
+const narrow=matchMedia('(max-width:640px)')
+const mark='<svg class="flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4h12v16l-6-4z"/></svg>'
+const chevron='<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
+const depart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>'
+const clock='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+const time=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+const saved=new Set()
+let onlySaved=false, selected=compact.matches?null:0
+function notice(text){$('announcement').textContent=text}
+function status(t){
+  if(t.delay)return '<span class="state late">'+clock+'+'+t.delay+' min<span class="sr"> delayed</span></span>'
+  if(t.start<=649)return '<span class="state boarding">'+depart+'Boarding</span>'
+  return '<span class="state"><span class="dot"></span>On time</span>'
+}
+function details(t){
+  const stops=['Port Union',...t.via,t.to]
+  const times=[0,...t.minutes].map(offset=>time(t.start+t.delay+offset))
+  const list=stops.map((stop,i)=>'<li><span class="stop"></span><span>'+stop+'</span><time>'+times[i]+'</time></li>').join('')
+  const panel=document.createElement('section')
+  panel.className='details';panel.id='detail';panel.setAttribute('aria-labelledby','detail-title')
+  panel.innerHTML='<div class="idline row"><span>'+t.id+'</span>'+status(t)+'</div>'+
+    '<h2 id="detail-title">To '+t.to+'</h2>'+
+    '<p class="meta">Platform '+t.platform+' · '+t.minutes.at(-1)+' min · '+t.minutes.length+' stops</p>'+
+    '<ol class="route">'+list+'</ol>'+
+    '<button class="save row" id="save" aria-pressed="'+saved.has(t.id)+'" aria-label="'+(saved.has(t.id)?'Saved train ':'Save train ')+t.id+'">'+
+      mark+'<span>'+(saved.has(t.id)?'Saved':'Save train')+'</span></button>'+
+    '<button class="close" id="collapse">Close details</button>'
+  panel.querySelector('#save').addEventListener('click',()=>{
+    const removing=saved.has(t.id)
+    if(removing)saved.delete(t.id)
+    else saved.add(t.id)
+    render()
+    notice(t.id+(removing?' removed from saved trains.':' saved for this session.'))
+    if(removing&&onlySaved)$('saved').focus()
+    else $('save').focus({preventScroll:true})
+  })
+  panel.querySelector('#collapse').addEventListener('click',()=>{
+    selected=null;render();$('service-'+t.index).focus()
+  })
+  return panel
+}
+function render(){
+  const q=$('query').value.trim().toLowerCase()
+  const services=trains.filter(t=>(!onlySaved||saved.has(t.id))&&[t.id,t.to,...t.via].some(s=>s.toLowerCase().includes(q)))
+  if(!services.some(t=>t.index===selected))selected=compact.matches?null:(services[0]?.index??null)
+  $('count').textContent=saved.size?'('+saved.size+')':''
+  $('all').setAttribute('aria-pressed',String(!onlySaved))
+  $('saved').setAttribute('aria-pressed',String(onlySaved))
+  $('headings').hidden=!services.length
+  $('empty').hidden=!!services.length
+  $('selection').replaceChildren()
+  $('trains').replaceChildren()
+  if(!services.length){
+    $('empty-title').textContent=q?'No matching trains':'No saved trains yet'
+    $('empty-copy').textContent=q?'Try another station or clear the search.':'Open a departure and choose Save train to keep it here during this session.'
+    $('reset').textContent=q?'Clear search':'View all trains'
+  }
+  for(const t of services){
+    const active=selected===t.index
+    const li=document.createElement('li'), button=document.createElement('button')
+    button.id='service-'+t.index
+    button.className='service'
+    button.dataset.active=String(active)
+    button.setAttribute(compact.matches?'aria-expanded':'aria-pressed',String(active))
+    if(active)button.setAttribute('aria-controls','detail')
+    button.innerHTML='<span class="when"><time>'+time(t.start+t.delay)+'</time>'+
+      (t.delay?'<small><span class="sr">Originally </span><s>'+time(t.start)+'</s></small>':'')+'</span>'+
+      '<span class="end">'+t.to+(saved.has(t.id)?mark+'<span class="sr">Saved</span>':'')+
+      '<small>'+t.id+' · via '+t.via[0]+'</small></span>'+status(t)+
+      '<span class="platform"><span class="sr">Platform </span>'+t.platform+'</span>'+chevron
+    button.addEventListener('click',()=>{
+      selected=active&&compact.matches?null:t.index
+      render()
+      $('service-'+t.index).focus({preventScroll:true})
+      if(selected===null)notice('Details closed.')
+      else{
+        notice(t.id+' details open. Arrival at '+t.to+' at '+time(t.start+t.delay+t.minutes.at(-1))+'.')
+        if(compact.matches)$('service-'+t.index).scrollIntoView({block:'start'})
+      }
+    })
+    li.append(button)
+    $('trains').append(li)
+    if(active)(compact.matches?li:$('selection')).append(details(t))
+  }
+  notice(services.length+' train'+(services.length===1?'':'s')+' shown.')
+}
+for(const mode of ['before','after'])$(mode).onclick=()=>{
+  document.documentElement.dataset.view=mode
+  for(const name of ['before','after'])$(name).setAttribute('aria-pressed',String(mode===name))
+}
+$('all').onclick=()=>{onlySaved=false;render()}
+$('saved').onclick=()=>{onlySaved=true;render()}
+$('query').addEventListener('input',render)
+$('reset').onclick=()=>{
+  if($('query').value.trim()){$('query').value='';render();$('query').focus()}
+  else{onlySaved=false;render();$('all').focus()}
+}
+function arrange(){
+  const focused=document.activeElement.id
+  const tools=document.querySelector('.tools'), find=document.querySelector('.find')
+  if(narrow.matches)tools.prepend(find)
+  else tools.append(find)
+  render()
+  if(focused)$(focused)?.focus({preventScroll:true})
+}
+compact.addEventListener('change',arrange)
+narrow.addEventListener('change',arrange)
+arrange()
+</script>
+</body>
+</html>

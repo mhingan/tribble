@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tribble UI"
+  short_description: "Design, build and review distinctive app interfaces"
+  default_prompt: "Use $tribble-ui to design or improve this app around its main task, then verify the result on relevant screen sizes."
